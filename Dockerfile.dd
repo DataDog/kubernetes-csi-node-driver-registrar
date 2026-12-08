@@ -1,0 +1,25 @@
+# Datadog build of csi-node-driver-registrar. Build from source while keeping
+# upstream's Dockerfile and release-tools/build.make untouched.
+
+ARG BUILDER_IMAGE
+ARG BASE_IMAGE
+
+FROM ${BUILDER_IMAGE} AS builder
+
+ENV GOFIPS140=v1.0.0
+ENV GOTOOLCHAIN=auto
+
+WORKDIR /build
+COPY . .
+
+RUN make build
+RUN go version -m bin/csi-node-driver-registrar | grep -q "GOFIPS140=${GOFIPS140}"
+
+FROM ${BASE_IMAGE}
+
+LABEL maintainers="Compute"
+LABEL description="CSI Node driver registrar"
+
+COPY --from=builder /build/bin/csi-node-driver-registrar /csi-node-driver-registrar
+
+ENTRYPOINT ["/csi-node-driver-registrar"]
